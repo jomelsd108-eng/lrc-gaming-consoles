@@ -1,0 +1,229 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LRC Gaming Consoles</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101116;color:#f5f5f5;font-family:Arial,sans-serif}
+header{background:#191b23;padding:22px 16px;text-align:center;border-bottom:2px solid #d4aa65}
+header h1{margin:0;font-size:25px;letter-spacing:2px}
+header p{color:#d4aa65;margin:8px 0 0}
+main{max-width:1050px;margin:auto;padding:18px}
+input,select,button{padding:12px;border-radius:8px;border:1px solid #454956;font-size:15px}
+input,select{background:#20232c;color:white;width:100%;margin:6px 0}
+button{background:#d4aa65;color:#151515;font-weight:bold;border:0;cursor:pointer;margin:5px 0}
+button.secondary{background:#303440;color:white}
+button.danger{background:#a43b3b;color:white}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+nav button{flex:1}
+h2{font-size:21px}
+.muted{color:#aeb2bd}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:13px}
+.game{background:#1c1f28;border:1px solid #363a46;border-radius:12px;overflow:hidden}
+.game img{width:100%;height:155px;object-fit:cover;background:#303440}
+.game div{padding:10px}
+.game h3{font-size:15px;margin:3px 0 8px}
+.game small{color:#b6b9c2}
+.game button{width:100%}
+.panel{background:#1c1f28;padding:16px;border:1px solid #363a46;border-radius:12px;margin:14px 0}
+.hidden{display:none!important}
+.row{display:flex;gap:8px;align-items:center}
+.row>*{flex:1}
+.cartitem{padding:10px;border-bottom:1px solid #414550}
+footer{text-align:center;padding:25px;color:#999}
+</style>
+</head>
+<body>
+<header>
+<h1>LRC GAMING CONSOLES</h1>
+<p>YOUR GAMES. YOUR ADVENTURE.</p>
+</header>
+<main>
+<nav>
+<button onclick="showPage('catalog')">GAME COLLECTION</button>
+<button onclick="showPage('cart')">MY CART (<span id="count">0</span>)</button>
+<button class="secondary" onclick="showPage('owner')">OWNER LOGIN</button>
+</nav>
+
+<section id="catalog">
+<h2>Explore Our Game Collection</h2>
+<input id="search" placeholder="Search games..." oninput="renderGames()">
+<select id="category" onchange="renderGames()">
+<option value="">All categories</option>
+<option>Action</option><option>Adventure</option><option>Racing</option>
+<option>Sports</option><option>Fighting</option><option>Role Playing</option>
+</select>
+<p class="muted" id="gameStatus">Loading game collection...</p>
+<div class="grid" id="games"></div>
+</section>
+
+<section id="cart" class="hidden">
+<h2>Your Selected Games</h2>
+<div class="panel" id="cartItems">Your cart is empty.</div>
+<div class="panel">
+<label>Customer display name</label>
+<input id="customerName" placeholder="Enter your name">
+<button onclick="sendRequest()">REQUEST EXTRACTION</button>
+<p class="muted">Your selected games will be sent to the LRC Gaming Consoles owner.</p>
+</div>
+</section>
+
+<section id="owner" class="hidden">
+<h2>Owner Dashboard</h2>
+<div class="panel" id="loginPanel">
+<p>Owner access only.</p>
+<button onclick="ownerLogin()">Login with Facebook</button>
+</div>
+<div id="dashboard" class="hidden">
+<div class="panel">
+<h3>Add a Game</h3>
+<input id="gameTitle" placeholder="Game title">
+<select id="gameCategory">
+<option>Action</option><option>Adventure</option><option>Racing</option>
+<option>Sports</option><option>Fighting</option><option>Role Playing</option>
+</select>
+<input id="gamePlatform" placeholder="Platform (e.g. PS4 or PS5)">
+<label>Cover image</label>
+<input id="gameCover" type="file" accept="image/*">
+<button onclick="addGame()">ADD GAME</button>
+</div>
+<div class="panel">
+<h3>Customer Requests</h3>
+<button class="secondary" onclick="loadRequests()">Refresh requests</button>
+<div id="requests">No requests loaded.</div>
+</div>
+<button class="danger" onclick="logout()">LOG OUT</button>
+</div>
+</section>
+</main>
+<footer>LRC GAMING CONSOLES © 2026</footer>
+
+<script>
+const SUPABASE_URL="https://katawtvgeiovevupznxw.supabase.co";
+const SUPABASE_KEY="sb_publishable_edp_wnUf3Ej8iogNyii8Zg_9faQq3C9";
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+let games=[];
+let cart=[];
+let isOwner=false;
+
+const starterGames=[
+["Grand Theft Auto V","Action","PS4 / PS5"],
+["Red Dead Redemption 2","Adventure","PS4"],
+["God of War Ragnarök","Action","PS5"],
+["Spider-Man 2","Action","PS5"],
+["The Last of Us Part II","Adventure","PS4"],
+["Ghost of Tsushima","Adventure","PS4 / PS5"],
+["Mortal Kombat 11","Fighting","PS4 / PS5"],
+["Tekken 8","Fighting","PS5"],
+["NBA 2K25","Sports","PS4 / PS5"],
+["EA Sports FC 25","Sports","PS4 / PS5"],
+["Gran Turismo 7","Racing","PS4 / PS5"],
+["Need for Speed Heat","Racing","PS4"],
+["Horizon Forbidden West","Adventure","PS4 / PS5"],
+["Assassin's Creed Valhalla","Adventure","PS4 / PS5"],
+["Days Gone","Action","PS4"],
+["Uncharted 4","Adventure","PS4"],
+["Far Cry 6","Action","PS4 / PS5"],
+["Resident Evil 4","Action","PS4 / PS5"]
+];
+
+function showPage(id){
+["catalog","cart","owner"].forEach(x=>document.getElementById(x).classList.toggle("hidden",x!==id));
+if(id==="cart")renderCart();
+if(id==="owner")checkOwner();
+}
+function renderGames(){
+let q=document.getElementById("search").value.toLowerCase();
+let c=document.getElementById("category").value;
+let list=games.filter(g=>(g.title||"").toLowerCase().includes(q)&&(!c||g.category===c));
+document.getElementById("gameStatus").textContent=list.length+" games available";
+document.getElementById("games").innerHTML=list.map(g=>`
+<div class="game">
+<img src="${safe(g.cover_url||"")}" onerror="this.style.visibility='hidden'">
+<div><h3>${safe(g.title)}</h3><small>${safe(g.platform||"")} · ${safe(g.category||"")}</small>
+<button onclick="addToCart('${g.id}')">ADD TO CART</button></div></div>`).join("")||"<p>No games found.</p>";
+}
+function safe(s){return String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+async function loadGames(){
+let {data,error}=await db.from("games").select("*").order("created_at",{ascending:false});
+games=data||[];
+if(error)document.getElementById("gameStatus").textContent="Database setup is still needed. Showing sample games.";
+if(!games.length)games=starterGames.map((g,i)=>({id:"sample"+i,title:g[0],category:g[1],platform:g[2]}));
+renderGames();
+}
+function addToCart(id){
+let g=games.find(x=>x.id===id);if(!g)return;
+cart.push(g);document.getElementById("count").textContent=cart.length;
+alert(g.title+" added to your cart!");
+}
+function renderCart(){
+document.getElementById("cartItems").innerHTML=cart.length?cart.map((g,i)=>`
+<div class="cartitem">${safe(g.title)} <button class="danger" onclick="removeItem(${i})">Remove</button></div>`).join(""):"Your cart is empty.";
+}
+function removeItem(i){cart.splice(i,1);document.getElementById("count").textContent=cart.length;renderCart();}
+async function sendRequest(){
+let name=document.getElementById("customerName").value.trim();
+if(!name)return alert("Please enter your display name.");
+if(!cart.length)return alert("Please add games to your cart first.");
+let items=cart.map(g=>({title:g.title,platform:g.platform}));
+let {error}=await db.from("extraction_requests").insert([{customer_name:name,items:items,status:"Pending"}]);
+if(error)return alert("Request could not be sent. The database setup may not be finished yet: "+error.message);
+alert("Your extraction request has been submitted!");
+cart=[];document.getElementById("count").textContent=0;renderCart();
+}
+async function ownerLogin(){
+let {error}=await db.auth.signInWithOAuth({provider:"facebook",options:{redirectTo:location.origin}});
+if(error)alert(error.message);
+}
+async function checkOwner(){
+let {data:{user}}=await db.auth.getUser();
+if(!user){document.getElementById("loginPanel").classList.remove("hidden");document.getElementById("dashboard").classList.add("hidden");return;}
+let {data}=await db.from("owner_users").select("user_id").eq("user_id",user.id).maybeSingle();
+isOwner=!!data;
+document.getElementById("loginPanel").classList.toggle("hidden",isOwner);
+document.getElementById("dashboard").classList.toggle("hidden",!isOwner);
+if(isOwner)loadRequests();
+}
+async function addGame(){
+if(!isOwner)return alert("Owner access required.");
+let title=document.getElementById("gameTitle").value.trim();
+let category=document.getElementById("gameCategory").value;
+let platform=document.getElementById("gamePlatform").value.trim();
+let file=document.getElementById("gameCover").files[0];
+if(!title)return alert("Enter a game title.");
+let cover_url=null;
+if(file){
+let path=Date.now()+"-"+file.name.replace(/[^a-zA-Z0-9._-]/g,"");
+let up=await db.storage.from("game-covers").upload(path,file);
+if(up.error)return alert(up.error.message);
+cover_url=db.storage.from("game-covers").getPublicUrl(path).data.publicUrl;
+}
+let {error}=await db.from("games").insert([{title,category,platform,cover_url}]);
+if(error)return alert(error.message);
+alert("Game added!");
+document.getElementById("gameTitle").value="";
+document.getElementById("gamePlatform").value="";
+document.getElementById("gameCover").value="";
+loadGames();
+}
+async function loadRequests(){
+if(!isOwner)return;
+let {data,error}=await db.from("extraction_requests").select("*").order("created_at",{ascending:false});
+if(error){document.getElementById("requests").textContent=error.message;return;}
+document.getElementById("requests").innerHTML=(data||[]).map(r=>`
+<div class="cartitem"><b>${safe(r.customer_name)}</b> · ${safe(r.status)}
+<p>${(r.items||[]).map(x=>safe(x.title)).join(", ")}</p>
+<small>${new Date(r.created_at).toLocaleString()}</small></div>`).join("")||"No customer requests yet.";
+}
+async function logout(){await db.auth.signOut();isOwner=false;checkOwner();}
+db.auth.onAuthStateChange(()=>setTimeout(checkOwner,500));
+loadGames();
+</script>
+</body>
+  </html>
+  
