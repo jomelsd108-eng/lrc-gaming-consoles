@@ -1,0 +1,20 @@
+
+{
+  "name": "LRC Gaming Consoles",
+  "short_name": "LRC Gaming",
+  "description": "Browse the LRC Gaming Consoles game collection and submit extraction requests.",
+  "start_url": "/lrc-gaming-consoles/",
+  "scope": "/lrc-gaming-consoles/",
+  "display": "standalone",
+  "background_color": "#090b10",
+  "theme_color": "#090b10",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "/lrc-gaming-consoles/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
