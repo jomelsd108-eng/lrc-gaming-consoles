@@ -51,6 +51,19 @@ footer{text-align:center;padding:28px;color:#737b89;font-size:11px;letter-spacin
 label{font-size:12px;color:#c4c9d3}
 </style>
 </head>
+  <link rel="manifest" href="/lrc-gaming-consoles/manifest.webmanifest">
+<meta name="theme-color" content="#090b10">
+<meta name="apple-mobile-web-app-capable" content="yes">
+  <script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", function() {
+    navigator.serviceWorker.register("/lrc-gaming-consoles/sw.js")
+      .catch(function(error) {
+        console.log("App setup error:", error);
+      });
+  });
+}
+  </script>
 <body>
 <header>
 <div class="logo">LRC • GAMING • CONSOLES</div>
